@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/mailer.php';
 
 const ADMIN_PASSWORD_KEY = 'admin_password_hash';
 
@@ -42,6 +43,128 @@ function admin_password_is_set(): bool
 function admin_password_set(string $plain): void
 {
     setting_set(ADMIN_PASSWORD_KEY, password_hash($plain, PASSWORD_DEFAULT));
+
+    /* Any reset link still outstanding was issued for the old password. */
+    admin_reset_token_clear();
+}
+
+const ADMIN_PASSWORD_MIN = 10;
+
+/** Returns an error message, or '' when the new password is acceptable. */
+function admin_password_problem(string $p1, string $p2): string
+{
+    if (mb_strlen($p1) < ADMIN_PASSWORD_MIN) {
+        return 'Use at least ' . ADMIN_PASSWORD_MIN . ' characters.';
+    }
+    if ($p1 !== $p2) {
+        return 'The two passwords do not match.';
+    }
+    return '';
+}
+
+/* ---------------------------------------------------------
+   Recovery email
+   --------------------------------------------------------- */
+
+const ADMIN_RECOVERY_EMAIL_KEY = 'admin_recovery_email';
+
+function admin_recovery_email(): string
+{
+    return (string) (setting_get(ADMIN_RECOVERY_EMAIL_KEY) ?? '');
+}
+
+function admin_recovery_email_set(string $email): void
+{
+    setting_set(ADMIN_RECOVERY_EMAIL_KEY, $email);
+}
+
+/** True when SMTP has a password, i.e. the site can actually send mail. */
+function admin_mail_available(): bool
+{
+    return function_exists('smtp_password') && smtp_password() !== '';
+}
+
+/* ---------------------------------------------------------
+   Emailed reset links
+
+   Only a hash of the token is stored, so reading the database
+   does not hand anyone a working link. One link at a time; it
+   expires after 30 minutes and dies on first use.
+   --------------------------------------------------------- */
+
+const ADMIN_RESET_TOKEN_KEY   = 'admin_reset_token';
+const ADMIN_RESET_TTL_MINUTES = 30;
+
+function admin_reset_token_create(): string
+{
+    $token   = bin2hex(random_bytes(32));
+    $expires = time() + ADMIN_RESET_TTL_MINUTES * 60;
+    setting_set(ADMIN_RESET_TOKEN_KEY, hash('sha256', $token) . ':' . $expires);
+
+    return $token;
+}
+
+function admin_reset_token_valid(string $token): bool
+{
+    $stored = setting_get(ADMIN_RESET_TOKEN_KEY);
+    if ($stored === null || $token === '' || !str_contains($stored, ':')) {
+        return false;
+    }
+    [$hash, $expires] = explode(':', $stored, 2);
+
+    return time() <= (int) $expires && hash_equals($hash, hash('sha256', $token));
+}
+
+function admin_reset_token_clear(): void
+{
+    try {
+        db()->prepare('DELETE FROM settings WHERE k = ?')->execute([ADMIN_RESET_TOKEN_KEY]);
+    } catch (Throwable $e) {
+        error_log('[axion] reset token clear failed: ' . $e->getMessage());
+    }
+}
+
+/* ---------------------------------------------------------
+   Reset by file — works with no email at all
+
+   Whoever can create a file in storage/ through the hosting
+   file manager controls the site anyway, so that is proof
+   enough. The file must be fresh, and each file works once:
+   it is deleted after use, and if the host will not let PHP
+   delete it, its timestamp is remembered so it cannot be
+   replayed.
+   --------------------------------------------------------- */
+
+const ADMIN_RESET_FILE            = __DIR__ . '/../storage/reset-admin.txt';
+const ADMIN_RESET_FILE_USED_KEY   = 'admin_reset_file_used';
+const ADMIN_RESET_FILE_TTL_MINUTES = 30;
+
+function admin_reset_file_state(): string
+{
+    clearstatcache(true, ADMIN_RESET_FILE);
+
+    if (!is_file(ADMIN_RESET_FILE)) {
+        return 'missing';
+    }
+
+    $mtime = (int) filemtime(ADMIN_RESET_FILE);
+
+    if ((string) $mtime === (string) (setting_get(ADMIN_RESET_FILE_USED_KEY) ?? '')) {
+        return 'used';
+    }
+    if (time() - $mtime > ADMIN_RESET_FILE_TTL_MINUTES * 60) {
+        return 'stale';
+    }
+    return 'ok';
+}
+
+function admin_reset_file_consume(): void
+{
+    clearstatcache(true, ADMIN_RESET_FILE);
+    if (is_file(ADMIN_RESET_FILE)) {
+        setting_set(ADMIN_RESET_FILE_USED_KEY, (string) (int) filemtime(ADMIN_RESET_FILE));
+        @unlink(ADMIN_RESET_FILE);
+    }
 }
 
 function admin_password_verify(string $plain): bool

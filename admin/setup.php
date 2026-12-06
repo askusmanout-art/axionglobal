@@ -18,7 +18,7 @@ if (admin_password_is_set()) {
 }
 
 $error = '';
-$MIN = 10;
+$MIN = ADMIN_PASSWORD_MIN;
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
@@ -28,11 +28,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $p1 = (string) ($_POST['password'] ?? '');
         $p2 = (string) ($_POST['password2'] ?? '');
 
-        if (mb_strlen($p1) < $MIN) {
-            $error = 'Use at least ' . $MIN . ' characters.';
-        } elseif ($p1 !== $p2) {
-            $error = 'The two passwords do not match.';
-        } else {
+        $error = admin_password_problem($p1, $p2);
+
+        if ($error === '') {
             admin_password_set($p1);
             admin_log_in();
             header('Location: index.php');

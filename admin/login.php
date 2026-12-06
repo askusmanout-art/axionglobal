@@ -68,6 +68,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     </form>
 
     <p class="note">
+      <a href="forgot.php" style="color:#8A8F99;">Forgot password?</a>
+      &nbsp;&middot;&nbsp;
       <a href="/home" style="color:#8A8F99;">&larr; Back to website</a>
     </p>
 
