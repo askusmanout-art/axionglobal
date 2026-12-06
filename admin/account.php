@@ -1,7 +1,6 @@
 <?php
 /* =========================================================
-   Account — change the admin password and set the recovery
-   email used by "Forgot password?". Both need the current
+   Account — change the admin password. Needs the current
    password, so a session left open on a shared computer
    cannot be used to lock the owner out.
    ========================================================= */
@@ -38,23 +37,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             session_regenerate_id(true);
             $notice = 'Password changed.';
         }
-    } elseif ($action === 'recovery') {
-        $email = trim((string) ($_POST['email'] ?? ''));
-
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $error = 'That email address does not look right.';
-        } else {
-            admin_recovery_email_set($email);
-            login_attempts_clear();
-            $notice = $email === '' ? 'Recovery email removed.' : 'Recovery email saved.';
-        }
     } else {
         $error = 'Unknown action.';
     }
 }
 
-$recovery = admin_recovery_email();
-$mailOk   = admin_mail_available();
 $MIN      = ADMIN_PASSWORD_MIN;
 ?>
 <!doctype html>
@@ -86,6 +73,31 @@ $MIN      = ADMIN_PASSWORD_MIN;
     <?php elseif ($notice !== ''): ?>
       <div class="alert alert--good"><?= h($notice) ?></div>
     <?php endif; ?>
+
+    <h3 style="font-size:15px;color:#0B1B33;margin:0 0 12px;">Change password</h3>
+
+    <form method="post" autocomplete="off">
+      <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+      <input type="hidden" name="action" value="password">
+
+      <label class="field">
+        <span>Current password</span>
+        <input type="password" name="current" required>
+      </label>
+
+      <label class="field">
+        <span>New password</span>
+        <input type="password" name="password" required minlength="<?= $MIN ?>">
+      </label>
+
+      <label class="field">
+        <span>Confirm new password</span>
+        <input type="password" name="password2" required minlength="<?= $MIN ?>">
+      </label>
+
+      <button type="submit" class="btn btn--full">Change password</button>
+    </form>
+
 
     <h3 style="font-size:15px;color:#0B1B33;margin:0 0 12px;">Change password</h3>
 
