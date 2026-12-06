@@ -98,64 +98,6 @@ $MIN      = ADMIN_PASSWORD_MIN;
       <button type="submit" class="btn btn--full">Change password</button>
     </form>
 
-
-    <h3 style="font-size:15px;color:#0B1B33;margin:0 0 12px;">Change password</h3>
-
-    <form method="post" autocomplete="off">
-      <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-      <input type="hidden" name="action" value="password">
-
-      <label class="field">
-        <span>Current password</span>
-        <input type="password" name="current" required>
-      </label>
-
-      <label class="field">
-        <span>New password</span>
-        <input type="password" name="password" required minlength="<?= $MIN ?>">
-      </label>
-
-      <label class="field">
-        <span>Confirm new password</span>
-        <input type="password" name="password2" required minlength="<?= $MIN ?>">
-      </label>
-
-      <button type="submit" class="btn btn--full">Change password</button>
-    </form>
-
-    <?php if ($mailOk): ?>
-    <hr style="border:0;border-top:1px solid #E6E7EB;margin:28px 0;">
-
-    <h3 style="font-size:15px;color:#0B1B33;margin:0 0 8px;">Recovery email</h3>
-
-    <p style="font-size:12.5px;color:#5C6270;line-height:1.6;margin:0 0 14px;">
-      "Forgot password?" sends a reset link here.
-      <?php if (!$mailOk): ?>
-        <br><strong style="color:#A13228;">Email sending is not set up on this server yet</strong>,
-        so links cannot be sent for now. Use the file method shown on the
-        Forgot password page instead.
-      <?php endif; ?>
-    </p>
-
-    <form method="post" autocomplete="off">
-      <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-      <input type="hidden" name="action" value="recovery">
-
-      <label class="field">
-        <span>Recovery email</span>
-        <input type="email" name="email" value="<?= h($recovery) ?>" placeholder="you@example.com">
-      </label>
-
-      <label class="field">
-        <span>Current password</span>
-        <input type="password" name="current" required>
-      </label>
-
-      <button type="submit" class="btn btn--ghost btn--full">Save recovery email</button>
-    </form>
-
-    <?php endif; ?>
-
     <p class="note"><a href="index.php" style="color:#8A8F99;">&larr; Back to leads</a></p>
 
   </div>
