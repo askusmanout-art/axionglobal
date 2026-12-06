@@ -111,6 +111,7 @@ $MIN      = ADMIN_PASSWORD_MIN;
       <button type="submit" class="btn btn--full">Change password</button>
     </form>
 
+    <?php if ($mailOk): ?>
     <hr style="border:0;border-top:1px solid #E6E7EB;margin:28px 0;">
 
     <h3 style="font-size:15px;color:#0B1B33;margin:0 0 8px;">Recovery email</h3>
@@ -140,6 +141,8 @@ $MIN      = ADMIN_PASSWORD_MIN;
 
       <button type="submit" class="btn btn--ghost btn--full">Save recovery email</button>
     </form>
+
+    <?php endif; ?>
 
     <p class="note"><a href="index.php" style="color:#8A8F99;">&larr; Back to leads</a></p>
 
